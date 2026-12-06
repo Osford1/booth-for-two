@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Booth for Two</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Limelight&display=swap" rel="stylesheet">
+<style>
+/* VOICE tender occasion: a date night in an old arcade
+   IDEA the coin-op photo booth itself: marquee, velvet curtain, strip slot
+   PICTURE the booth screen with both of you inside; curtains part when your person arrives
+   COLOUR night plum ground, cherry cabinet, chrome trim, warm bulb white, blush accent
+   TYPE Limelight marquee + DM Sans; Caveat handwriting on the printed strips
+   LAYOUT cabinet with the strip slot on its right; phone: marquee, screen, controls, slot */
+:root{color-scheme:dark;--night:#1a0710;--cherry:#c4122f;--cherry2:#7e0a1d;--chrome:#e7e3e6;--bulb:#fff1cf;--blush:#ff9fb4;--ink:#fff7f8;--panel:#f3eff1;--dark:#2a0d19}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:radial-gradient(110% 70% at 50% 0%,#40112a 0%,var(--night) 65%) no-repeat,var(--night);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.arcade{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:28px;max-width:1120px;margin:0 auto;padding:28px max(4vw,16px) 36px;align-items:start}
+.cabinet{background:linear-gradient(90deg,var(--cherry2),var(--cherry) 16%,#de2342 50%,var(--cherry) 84%,var(--cherry2));border-radius:30px 30px 16px 16px;padding:18px;box-shadow:inset 0 0 0 3px #ffffff26,0 30px 60px -24px #000}
+.marquee{position:relative;background:#14050b;border:3px solid var(--chrome);border-radius:16px;padding:22px 16px 16px;text-align:center}
+.marquee::before,.marquee::after{content:"";position:absolute;left:10px;right:10px;height:10px;background:radial-gradient(circle,var(--bulb) 0 3px,#ffd98f55 4px,transparent 6px) 0 0/24px 10px repeat-x}
+.marquee::before{top:6px}
+.marquee::after{bottom:6px}
+h1{font:400 clamp(34px,6vw,52px)/1.05 Limelight,Georgia,serif;color:var(--bulb);margin:6px 0 2px;text-shadow:0 0 22px #ffc77a40}
+.sub{margin:0 0 8px;color:var(--blush)}
+.bezel{margin-top:16px;background:#0b0306;border:3px solid var(--chrome);border-radius:18px;padding:12px;box-shadow:inset 0 0 30px #000}
+.screen{position:relative;aspect-ratio:1136/800;border-radius:10px;overflow:hidden;background:#000}
+#screen{position:absolute;inset:0;width:100%;height:100%;display:block;transition:filter .4s}
+.curtain{position:absolute;top:0;bottom:0;width:50.5%;background:repeating-linear-gradient(90deg,#4a0511 0,#a8152c 26px,#c92440 34px,#4a0511 56px);transition:transform 1.6s cubic-bezier(.6,.05,.2,1);box-shadow:0 0 30px #000a;z-index:2}
+.curtain::after{content:"";position:absolute;inset:0;background:linear-gradient(#0008,transparent 18%,transparent 80%,#0007)}
+.curtain.l{left:0;transform-origin:left}
+.curtain.r{right:0;transform-origin:right}
+.screen[data-c=peek] .curtain{transform:scaleX(.42)}
+.screen[data-c=open] .curtain{transform:scaleX(.09)}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;font:400 clamp(90px,22vw,230px)/1 Limelight,Georgia,serif;color:#fff;text-shadow:0 6px 40px #000c;text-align:center;padding:0 16px}
+.overlay.small{font-size:clamp(32px,6vw,62px)}
+.overlay.pop{animation:pop .9s ease-out}
+@keyframes pop{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}100%{opacity:.85}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+#flash.go{animation:fl .7s ease-out}
+@keyframes fl{0%{opacity:1}100%{opacity:0}}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:10px 4px 0;color:#f6dbe2;min-height:28px}
+.status b{color:#fff}
+.dots{display:flex;gap:7px}
+.dots span{width:12px;height:12px;border-radius:50%;background:#ffffff2e}
+.dots span.on{background:var(--blush)}
+.panel{margin-top:16px;background:var(--panel);color:var(--dark);border:3px solid var(--chrome);border-radius:16px;padding:18px}
+.panel h2{font:700 20px/1.2 "DM Sans",sans-serif;margin:0 0 6px}
+.panel p{margin:0 0 12px;color:#5b3c48}
+.field{display:flex;gap:10px;flex-wrap:wrap}
+.field input{flex:1 1 220px}
+input{font:16px "DM Sans",sans-serif;padding:11px 12px;min-height:46px;border:2px solid #cdbfc6;border-radius:10px;background:#fff;color:var(--dark);width:100%}
+.btn{font:700 16px "DM Sans",sans-serif;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:var(--cherry);color:#fff;cursor:pointer;box-shadow:0 3px 0 var(--cherry2);white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--cherry2)}
+.btn.ghost{background:#fff;color:var(--cherry2);box-shadow:inset 0 0 0 2px #e2c7d0}
+.btn.small{min-height:38px;padding:0 14px;font-size:14px}
+button:focus-visible,input:focus-visible{outline:3px solid #ff5d84;outline-offset:2px}
+.linkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.linkrow input{flex:1 1 240px;font-size:15px}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:20px;align-items:start}
+.row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:12px}
+.row>span{font-weight:700;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #d6c8cf;background:#fff;color:#3a1524;font:600 15px "DM Sans",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--dark);border-color:var(--dark);color:#fff}
+.seg .sw{width:44px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #d6c8cf}
+.seg .sw[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--dark)}
+.row.off{opacity:.4}
+.hint{font-size:14px;color:#6a4b57;margin:-4px 0 0}
+.shoot{display:grid;justify-items:center;gap:14px;text-align:center}
+.bigbtn{width:150px;height:150px;border-radius:50%;border:0;margin:8px 0 6px;background:radial-gradient(circle at 35% 30%,#ff667c,#c4122f 55%,#7e0a1d);box-shadow:0 8px 0 #5a0614,0 0 0 8px var(--chrome),0 18px 30px #0007;color:#fff;font:400 22px/1.1 Limelight,Georgia,serif;cursor:pointer}
+.bigbtn:active{transform:translateY(6px);box-shadow:0 2px 0 #5a0614,0 0 0 8px var(--chrome)}
+.bigbtn:disabled{filter:grayscale(.7) brightness(.8);cursor:default;transform:none}
+.toggles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.slot{position:sticky;top:20px;background:linear-gradient(90deg,#8d868b,var(--chrome) 28%,#fff 50%,var(--chrome) 72%,#8d868b);border-radius:18px;padding:16px;color:var(--dark)}
+.slot h2{font:400 22px/1.1 Limelight,Georgia,serif;margin:0 0 12px;text-align:center;color:var(--cherry2)}
+.mouth{height:16px;border-radius:8px;background:#120509;box-shadow:inset 0 4px 6px #000;position:relative;z-index:2}
+.tray{position:relative;overflow:hidden;margin:-8px 10px 0;padding-bottom:12px}
+.tray img{width:100%;display:block;box-shadow:0 10px 22px #0006}
+.tray.printing img{animation:print 4.5s cubic-bezier(.3,.1,.3,1) both,dev 8s ease-out both}
+@keyframes print{0%{transform:translateY(-102%)}100%{transform:none}}
+@keyframes dev{0%{filter:brightness(1.8) contrast(.25) sepia(.7) blur(2px)}100%{filter:none}}
+.empty{margin:18px 0 0;text-align:center;color:#5b3c48;font-size:15px}
+.ghoststrip{margin:0 auto;width:72%;aspect-ratio:1/3;border:2px dashed #b9abb2;border-radius:4px;display:grid;grid-template-rows:repeat(4,1fr) .6fr;gap:6px;padding:8px}
+.ghoststrip i{background:#0000000d;border-radius:2px}
+.trayact{display:grid;gap:8px;margin-top:12px}
+.shelf{max-width:1120px;margin:0 auto;padding:8px max(4vw,16px) 40px}
+.shelf h2{font:400 34px/1.05 Limelight,Georgia,serif;color:var(--bulb);margin:0 0 4px}
+.shelf>p{margin:0;color:#e9c9d3}
+.gallery{display:flex;gap:20px;overflow-x:auto;padding:18px 6px 20px;scroll-snap-type:x mandatory}
+.gallery button{flex:none;width:118px;scroll-snap-align:start;border:0;padding:0;background:none;color:#f3d8e0;cursor:pointer;font:14px "DM Sans",sans-serif;transform:rotate(var(--r));transition:transform .2s}
+.gallery button:hover{transform:rotate(0) translateY(-4px)}
+.gallery img{width:100%;display:block;box-shadow:0 10px 18px #000a;margin-bottom:8px}
+footer{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px) 40px;color:#c9a5b2;font-size:14px}
+.warn{background:#ffe08a;color:#2a1a00;padding:12px 16px;border-radius:12px;margin-top:12px}
+dialog{border:0;border-radius:18px;padding:18px;background:#22091a;color:var(--ink);max-width:min(92vw,560px)}
+dialog::backdrop{background:#000c}
+dialog img{display:block;max-width:100%;max-height:68vh;margin:0 auto 14px}
+dialog .linkrow{justify-content:center}
+.vids{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden}
+@media(max-width:820px){.arcade{grid-template-columns:minmax(0,1fr)}.slot{position:static}.tray{max-width:230px;margin-inline:auto}}
+@media(max-width:600px){.ctl{grid-template-columns:minmax(0,1fr)}.shoot{order:-1}.row{grid-template-columns:minmax(0,1fr);gap:6px}.cabinet{padding:12px;border-radius:22px 22px 12px 12px}.bigbtn{width:124px;height:124px;font-size:19px}}
+@media(prefers-reduced-motion:reduce){.curtain,.tray.printing img,.overlay.pop,#flash.go{transition:none;animation:none}}
+</style>
+</head>
+<body>
+<main class="arcade">
+  <section class="cabinet" aria-label="Photo booth">
+    <div class="marquee">
+      <h1>Booth for Two</h1>
+      <p class="sub">Four poses · two places · one strip</p>
+    </div>
+    <div class="bezel">
+      <div class="screen" id="screenWrap" data-c="closed">
+        <canvas id="screen" width="1136" height="800" aria-label="Live booth view"></canvas>
+        <div class="curtain l"></div><div class="curtain r"></div>
+        <div class="overlay" id="overlay" aria-live="assertive"></div>
+        <div id="flash"></div>
+      </div>
+      <div class="status">
+        <span id="status" aria-live="polite">Step up, pick a name, and open the booth.</span>
+        <span class="dots" id="dots" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      </div>
+    </div>
+
+    <div class="panel" id="lobby">
+      <div id="hostLobby">
+        <h2>Open your booth</h2>
+        <p>You'll get a link to send your person. When they open it, you're both inside the same booth.</p>
+      </div>
+      <div id="guestLobby" hidden>
+        <h2>You've been invited into a booth</h2>
+        <p>Allow the camera and microphone when asked, so you can see and hear each other.</p>
+      </div>
+      <form class="field" id="lobbyForm">
+        <input id="name" maxlength="24" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
+        <button class="btn" id="enterBtn" type="submit">Open the booth</button>
+      </form>
+      <p class="hint" id="otherWay" hidden style="margin-top:10px"><a href="./" style="color:#7e0a1d">Open my own booth instead</a></p>
+      <div class="warn" id="insecure" hidden>The camera only works when this page is served over https (or from localhost). See the README for a free way to host it.</div>
+    </div>
+
+    <div class="panel" id="invite" hidden>
+      <h2>Send this link to your person</h2>
+      <p>The link stays the same every time you open your booth, so you can keep it in your chat.</p>
+      <div class="linkrow">
+        <input id="link" readonly aria-label="Invite link">
+        <button class="btn" id="copyLink" type="button">Copy</button>
+        <button class="btn ghost" id="shareLink" type="button" hidden>Share</button>
+      </div>
+    </div>
+
+    <div class="panel" id="controls" hidden>
+      <fieldset id="ctlSet" style="border:0;margin:0;padding:0;min-width:0">
+      <div class="ctl">
+        <div>
+          <div class="row"><span>Seating</span><div class="seg">
+            <button type="button" data-k="mode" data-v="together">Together</button>
+            <button type="button" data-k="mode" data-v="side">Side by side</button></div></div>
+          <p class="hint" id="modeHint">Together cuts you both out and sits you on one bench.</p>
+          <div class="row" id="bdRow" style="margin-top:12px"><span>Backdrop</span><div class="seg">
+            <button type="button" class="sw" data-k="backdrop" data-v="velvet" style="background:linear-gradient(90deg,#4a0612,#a3162b,#4a0612)" aria-label="Red velvet"></button>
+            <button type="button" class="sw" data-k="backdrop" data-v="blush" style="background:radial-gradient(#ffe1e8,#f08aa3)" aria-label="Blush hearts"></button>
+            <button type="button" class="sw" data-k="backdrop" data-v="stars" style="background:radial-gradient(#3b2668,#0b1030)" aria-label="Night sky"></button>
+            <button type="button" class="sw" data-k="backdrop" data-v="studio" style="background:radial-gradient(#fff,#c9c6cc)" aria-label="Studio grey"></button></div></div>
+          <div class="row"><span>Film</span><div class="seg">
+            <button type="button" data-k="film" data-v="color">Colour</button>
+            <button type="button" data-k="film" data-v="bw">Black &amp; white</button>
+            <button type="button" data-k="film" data-v="vintage">Vintage</button></div></div>
+          <div class="row"><span>Paper</span><div class="seg">
+            <button type="button" class="sw" data-k="paper" data-v="white" style="background:#fbfaf8" aria-label="White paper"></button>
+            <button type="button" class="sw" data-k="paper" data-v="black" style="background:#141113" aria-label="Black paper"></button>
+            <button type="button" class="sw" data-k="paper" data-v="pink" style="background:#f7c6d0" aria-label="Pink paper"></button>
+            <button type="button" class="sw" data-k="paper" data-v="red" style="background:#b3122b" aria-label="Red paper"></button></div></div>
+          <div class="row"><span>Caption</span><input id="caption" maxlength="40" aria-label="Caption printed on the strip"></div>
+        </div>
+        <div class="shoot">
+          <button class="bigbtn" id="take" type="button">Take 4<br>photos</button>
+          <div class="toggles">
+            <button class="btn ghost small" id="micBtn" type="button">Mic on</button>
+            <button class="btn ghost small" id="sndBtn" type="button">Sounds on</button>
+          </div>
+          <button class="btn small" id="rejoin" type="button" hidden>Knock again</button>
+          <button class="btn small" id="hearBtn" type="button" hidden>Tap to hear them</button>
+        </div>
+      </div>
+      </fieldset>
+      <p class="hint" id="note" style="margin-top:10px"></p>
+    </div>
+  </section>
+
+  <aside class="slot" aria-label="Photo strip slot">
+    <h2>Photos here</h2>
+    <div class="mouth"></div>
+    <div class="tray" id="tray">
+      <div id="trayEmpty"><div class="ghoststrip" style="margin-top:20px"><i></i><i></i><i></i><i></i></div><p class="empty">Your strip slides out here. You both get the same one.</p></div>
+      <img id="stripImg" alt="Your latest photo strip" hidden>
+    </div>
+    <div class="trayact" id="trayAct" hidden>
+      <button class="btn" id="dlStrip" type="button">Download strip</button>
+      <button class="btn ghost" id="dlSheet" type="button">4×6 print (2 strips)</button>
+      <button class="btn ghost" id="shStrip" type="button" hidden>Share</button>
+    </div>
+  </aside>
+</main>
+
+<section class="shelf" aria-label="Saved strips">
+  <h2>Our strips</h2>
+  <p>Kept in this browser only. Download the ones you love.</p>
+  <div class="gallery" id="gallery"></div>
+</section>
+<footer>Video and photos go straight between your two browsers. A free matchmaking server only introduces them.</footer>
+
+<dialog id="viewer">
+  <img id="vImg" alt="Saved photo strip">
+  <div class="linkrow">
+    <button class="btn" id="vDl" type="button">Download</button>
+    <button class="btn ghost" id="vSheet" type="button">4×6 print</button>
+    <button class="btn ghost" id="vDel" type="button">Delete</button>
+    <button class="btn ghost" id="vClose" type="button">Close</button>
+  </div>
+</dialog>
+
+<div class="vids" aria-hidden="true"><video id="vLocal" muted playsinline autoplay></video><video id="vRemote" playsinline autoplay></video></div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script type="module">
+// ---------- config ----------
+const ICE = { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:global.stun.twilio.com:3478' },
+  // If you two can't connect on some networks, add a TURN server here (see README).
+] };
+const PREFIX = 'boothfortwo-v1-';
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const MODEL = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const qs = new URLSearchParams(location.search);
+const DEMO = qs.has('demo');
+const ROOM = (qs.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const ls = { get(k, d) { try { return localStorage.getItem(k) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c };
+const genCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
+const ALLOWED = { mode: ['together', 'side'], backdrop: ['velvet', 'blush', 'stars', 'studio'], film: ['color', 'bw', 'vintage'], paper: ['white', 'black', 'pink', 'red'] };
+const FILM_CSS = { color: 'none', bw: 'grayscale(1) contrast(1.15)', vintage: 'sepia(.5) saturate(.85) contrast(.92) brightness(1.04)' };
+const PAPER = { white: ['#fbfaf8', '#1b1416'], black: ['#141113', '#f4efe9'], pink: ['#f7c6d0', '#4a1020'], red: ['#b3122b', '#fff1f3'] };
+
+const S = { mode: 'together', backdrop: 'velvet', film: 'color', paper: 'white', caption: '' };
+const me = { name: ls.get('bft-name', ''), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '' };
+let role = null, peer = null, conn = null, mediaCall = null, myStream = null, partner = null;
+let shooting = false, frozen = false, rtt = 150, current = null, lastBlob = null;
+const vL = $('#vLocal'), vR = $('#vRemote'), screen = $('#screen'), sctx = screen.getContext('2d');
+
+const setStatus = t => { $('#status').textContent = t };
+const setNote = t => { $('#note').textContent = t };
+const curtain = c => { $('#screenWrap').dataset.c = c };
+const send = m => { if (conn && conn.open) { try { conn.send(m) } catch (e) { console.warn(e) } } };
+const order = (mine, theirs) => role === 'guest' ? [theirs, mine] : [mine, theirs];
+const hostTz = () => role === 'guest' ? partner?.tz : me.tz;
+const guestTz = () => role === 'guest' ? me.tz : partner?.tz;
+const defaultCaption = () => (role === 'guest' ? [partner?.name, me.name] : [me.name, partner?.name]).filter(Boolean).join(' & ') || 'Booth for Two';
+
+// ---------- sound ----------
+const sfx = {
+  ctx: null, on: ls.get('bft-sound', '1') === '1',
+  init() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)() } catch {} } if (this.ctx?.state === 'suspended') this.ctx.resume() },
+  tone(f, d, type = 'sine', v = .12, at = 0) {
+    if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .02);
+  },
+  beep(n) { this.tone(n === 1 ? 988 : 659, .14, 'square', .05) },
+  ding() { this.tone(784, .5, 'sine', .1); this.tone(1175, .7, 'sine', .08, .15) },
+  shutter() {
+    if (!this.on || !this.ctx) return; const c = this.ctx, b = c.createBuffer(1, c.sampleRate * .12, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'highpass'; f.frequency.value = 1800; g.gain.value = .5;
+    s.buffer = b; s.connect(f).connect(g).connect(c.destination); s.start();
+  },
+  whir(sec) {
+    if (!this.on || !this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 70; l.type = 'lowpass'; l.frequency.value = 400;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .3); g.gain.setValueAtTime(.05, t + sec - .4); g.gain.linearRampToValueAtTime(0, t + sec);
+    o.connect(l).connect(g).connect(c.destination); o.start(t); o.stop(t + sec);
+  }
+};
+
+// ---------- cut-outs (MediaPipe selfie segmentation) ----------
+const SEG = { state: 'idle', L: null, R: null };
+function holder(seg) { const small = mk(2, 2), mask = mk(2, 2); return { seg, small, sx: small.getContext('2d'), mask, mx: mask.getContext('2d'), img: null, inv: null, ts: 0, has: false } }
+async function ensureSeg() {
+  if (SEG.state !== 'idle') return; SEG.state = 'loading'; setNote('Loading the cut-out magic…');
+  try {
+    const { FilesetResolver, ImageSegmenter } = await import(`${MP}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+    const make = async () => { try { return await ImageSegmenter.createFromOptions(files, opts('GPU')) } catch { return await ImageSegmenter.createFromOptions(files, opts('CPU')) } };
+    SEG.L = holder(await make()); SEG.R = holder(await make()); SEG.state = 'ready'; setNote('');
+  } catch (e) { console.warn(e); SEG.state = 'failed'; setNote("Cut-outs couldn't load on this device, so photos will be side by side."); }
+}
+function segStep(h, video) {
+  if (!video || video.readyState < 2 || !video.videoWidth) return;
+  const w = 256, hh = Math.round(256 * video.videoHeight / video.videoWidth);
+  if (h.small.width !== w || h.small.height !== hh) { h.small.width = w; h.small.height = hh }
+  h.sx.drawImage(video, 0, 0, w, hh);
+  let t = performance.now(); if (t <= h.ts) t = h.ts + 1; h.ts = t;
+  try { h.seg.segmentForVideo(h.small, t, r => { const m = r.confidenceMasks && r.confidenceMasks[0]; if (m) writeMask(h, m.getAsFloat32Array(), m.width, m.height) }) } catch (e) { console.warn(e) }
+}
+function writeMask(h, a, w, hh) {
+  if (h.mask.width !== w || h.mask.height !== hh) { h.mask.width = w; h.mask.height = hh; h.img = null }
+  if (!h.img) h.img = h.mx.createImageData(w, hh);
+  if (h.inv === null) { // figure out once whether the model reports "person" or "background"
+    const at = (x, y) => a[Math.floor(y) * w + Math.floor(x)];
+    const edge = (at(2, 2) + at(w - 3, 2)) / 2, mid = (at(w / 2, hh * .6) + at(w / 2, hh * .85)) / 2;
+    if (Math.abs(mid - edge) > .5) h.inv = mid < edge;
+  }
+  const inv = h.inv === true, d = h.img.data; let on = 0;
+  for (let i = 0, j = 3; i < a.length; i++, j += 4) { let v = inv ? 1 - a[i] : a[i]; if (v > .5) on++; v = (v - .35) / .3; d[j] = v <= 0 ? 0 : v >= 1 ? 255 : v * 255 }
+  h.mx.putImageData(h.img, 0, 0); h.has = on > a.length * .03; // no person found: fall back to side by side
+}
+
+// ---------- drawing ----------
+const dims = s => s instanceof HTMLVideoElement ? [s.videoWidth, s.videoHeight] : s instanceof HTMLImageElement ? [s.naturalWidth, s.naturalHeight] : [s.width, s.height];
+const pool = [mk(2, 2), mk(2, 2)];
+const bdCache = {};
+function seeded(s) { return () => (s = s * 16807 % 2147483647) / 2147483647 }
+function heart(g, x, y, r) { g.beginPath(); g.moveTo(x, y + r * .9); g.bezierCurveTo(x - r * 1.6, y - r * .2, x - r * .6, y - r * 1.3, x, y - r * .4); g.bezierCurveTo(x + r * .6, y - r * 1.3, x + r * 1.6, y - r * .2, x, y + r * .9); g.fill() }
+const BD = {
+  velvet(g, W, H) {
+    const n = 9; for (let i = 0; i < n; i++) { const x = i * W / n, gr = g.createLinearGradient(x, 0, x + W / n, 0); gr.addColorStop(0, '#4a0612'); gr.addColorStop(.5, '#a8182e'); gr.addColorStop(1, '#4a0612'); g.fillStyle = gr; g.fillRect(x, 0, W / n + 1, H) }
+    const v = g.createLinearGradient(0, 0, 0, H); v.addColorStop(0, 'rgba(0,0,0,.4)'); v.addColorStop(.35, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  },
+  blush(g, W, H) {
+    const r = g.createRadialGradient(W / 2, H * .35, 10, W / 2, H * .4, W * .8); r.addColorStop(0, '#ffe6ec'); r.addColorStop(1, '#ef8aa3'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    const rnd = seeded(7); g.fillStyle = 'rgba(255,255,255,.45)'; for (let i = 0; i < 34; i++) heart(g, rnd() * W, rnd() * H, (8 + rnd() * 18) * W / 1136);
+  },
+  stars(g, W, H) {
+    const r = g.createLinearGradient(0, 0, 0, H); r.addColorStop(0, '#0b1030'); r.addColorStop(1, '#3b1d55'); g.fillStyle = r; g.fillRect(0, 0, W, H);
+    const rnd = seeded(11); for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,244,214,${.3 + rnd() * .7})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, (.6 + rnd() * 1.8) * W / 1136, 0, 7); g.fill() }
+    g.fillStyle = '#fff4d6'; g.beginPath(); g.arc(W * .86, H * .18, H * .07, 0, 7); g.fill(); g.fillStyle = '#16123a'; g.beginPath(); g.arc(W * .875, H * .16, H * .065, 0, 7); g.fill();
+  },
+  studio(g, W, H) { const r = g.createRadialGradient(W / 2, H * .4, 10, W / 2, H * .45, W * .75); r.addColorStop(0, '#fdfdfd'); r.addColorStop(1, '#bdb8c0'); g.fillStyle = r; g.fillRect(0, 0, W, H) }
+};
+function backdrop(name, W, H) { const k = name + W + 'x' + H; if (!bdCache[k]) { const c = mk(W, H); BD[name](c.getContext('2d'), W, H); bdCache[k] = c } return bdCache[k] }
+function cover(ctx, src, x, y, w, h) {
+  const [sw, sh] = dims(src), sc = Math.max(w / sw, h / sh), cw = w / sc, ch = h / sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x + w, y); ctx.scale(-1, 1);
+  ctx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h); ctx.restore();
+}
+function cutout(ctx, p, cx, H, slot, still) {
+  const [sw, sh] = dims(p.src), sc = H * 1.08 / sh, dw = Math.round(sw * sc), dh = Math.round(sh * sc), t = pool[slot], g = t.getContext('2d');
+  if (t.width !== dw || t.height !== dh) { t.width = dw; t.height = dh } else g.clearRect(0, 0, dw, dh);
+  g.save(); g.setTransform(-1, 0, 0, 1, dw, 0); g.globalCompositeOperation = 'source-over'; g.drawImage(p.src, 0, 0, dw, dh);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(p.mask, 0, 0, dw, dh); g.restore();
+  ctx.save(); if (still) { ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = H * .03 } ctx.drawImage(t, cx - dw / 2, H - dh + H * .04); ctx.restore();
+}
+// A = host, B = guest; each {src, mask} or null
+function compose(ctx, W, H, A, B, s, still) {
+  const ppl = [A, B].filter(p => p && p.src && dims(p.src)[0]);
+  ctx.save();
+  if (s.mode === 'together' && ppl.length && ppl.every(p => p.mask)) {
+    ctx.drawImage(backdrop(s.backdrop, W, H), 0, 0, W, H);
+    if (ppl.length === 1) cutout(ctx, ppl[0], W * .5, H, 0, still);
+    else { cutout(ctx, B, W * .66, H, 1, still); cutout(ctx, A, W * .34, H, 0, still) }
+  } else {
+    ctx.fillStyle = '#12060a'; ctx.fillRect(0, 0, W, H);
+    if (ppl.length === 1) cover(ctx, ppl[0].src, 0, 0, W, H);
+    else if (ppl.length === 2) { cover(ctx, A.src, 0, 0, W / 2, H); cover(ctx, B.src, W / 2, 0, W / 2, H); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(W / 2 - 1, 0, 2, H) }
+  }
+  ctx.restore();
+}
+function develop(g, w, h, film, seed) {
+  const im = g.getImageData(0, 0, w, h), d = im.data, rnd = seeded(seed * 977 + 13);
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], gg = d[i + 1], b = d[i + 2];
+    if (film === 'bw') { let l = .299 * r + .587 * gg + .114 * b; l = (l - 128) * 1.18 + 128 + (rnd() - .5) * 16; r = gg = b = l }
+    else if (film === 'vintage') {
+      const sr = .393 * r + .769 * gg + .189 * b, sg = .349 * r + .686 * gg + .168 * b, sb = .272 * r + .534 * gg + .131 * b, n = (rnd() - .5) * 10;
+      r = (r * .5 + sr * .5) * .88 + 24 + n; gg = (gg * .5 + sg * .5) * .88 + 18 + n; b = (b * .5 + sb * .5) * .86 + 14 + n;
+    } else { r = (r - 128) * 1.05 + 130; gg = (gg - 128) * 1.05 + 128; b = (b - 128) * 1.05 + 126 }
+    d[i] = r; d[i + 1] = gg; d[i + 2] = b;
+  }
+  g.putImageData(im, 0, 0);
+  const v = g.createRadialGradient(w / 2, h / 2, h * .45, w / 2, h / 2, w * .72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.28)'); g.fillStyle = v; g.fillRect(0, 0, w, h);
+}
+
+// ---------- live loop ----------
+let fc = 0;
+function loop() {
+  requestAnimationFrame(loop);
+  if (frozen) return; fc++;
+  const cut = S.mode === 'together' && SEG.state === 'ready';
+  if (cut) { if (fc % 2 || !vR.srcObject) segStep(SEG.L, vL); else segStep(SEG.R, vR) }
+  const mine = vL.videoWidth ? { src: vL, mask: cut && SEG.L.has ? SEG.L.mask : null } : null;
+  const theirs = vR.srcObject && vR.videoWidth ? { src: vR, mask: cut && SEG.R.has ? SEG.R.mask : null } : null;
+  const [A, B] = order(mine, theirs);
+  compose(sctx, screen.width, screen.height, A, B, S, false);
+}
+
+// ---------- camera ----------
+function fakeStream() { // ?demo: a stand-in camera for testing without one
+  const c = mk(640, 480), g = c.getContext('2d'), hue = Math.floor(Math.random() * 360); let t = 0;
+  setInterval(() => { t += .033; g.fillStyle = `hsl(${hue} 35% 28%)`; g.fillRect(0, 0, 640, 480); const x = 320 + Math.sin(t) * 70; g.fillStyle = `hsl(${hue} 60% 72%)`; g.beginPath(); g.arc(x, 210, 85, 0, 7); g.fill(); g.fillRect(x - 140, 305, 280, 200); g.fillStyle = '#fff'; g.font = 'bold 44px sans-serif'; g.fillText(me.name || 'demo', 24, 60) }, 33);
+  return c.captureStream(30);
+}
+async function startCamera() {
+  if (myStream) return true;
+  try {
+    myStream = DEMO ? fakeStream() : await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    console.warn(e); setStatus(e.name === 'NotAllowedError' ? 'The booth needs your camera. Allow it in the address bar, then try again.' : "Couldn't start your camera. Is another app using it?");
+    return false;
+  }
+  vL.srcObject = myStream; await vL.play().catch(() => {});
+  if (S.mode === 'together') ensureSeg();
+  return true;
+}
+
+// ---------- connection ----------
+function netError(e) {
+  console.warn(e);
+  const m = { network: "Can't reach the matchmaking server. Check your internet, then reload.", 'server-error': 'The matchmaking server is having a moment. Reload in a minute.', 'socket-error': "Can't reach the matchmaking server. Check your internet, then reload.", 'browser-incompatible': "This browser can't do video calls. Try Chrome, Edge, Firefox or Safari." }[e.type];
+  if (m) setStatus(m);
+}
+function showInvite(code) {
+  const url = location.origin + location.pathname + '?room=' + code;
+  $('#link').value = url; $('#invite').hidden = false;
+  $('#shareLink').hidden = !navigator.share;
+}
+function enterBooth() {
+  $('#lobby').hidden = true; $('#controls').hidden = false; curtain('peek'); syncUI();
+}
+async function openBooth() {
+  if (!await startCamera()) return;
+  role = 'host'; enterBooth(); setStatus('Opening your booth…');
+  let code = ls.get('bft-room', '') || genCode(), tries = 0;
+  const tryOpen = () => {
+    peer = new Peer(PREFIX + code, { config: ICE, debug: 1 });
+    peer.on('open', () => { ls.set('bft-room', code); showInvite(code); setStatus('Booth is open. Send the link and wait for your person.') });
+    peer.on('error', e => {
+      if (e.type === 'unavailable-id') { peer.destroy(); if (++tries > 2) code = genCode(); setTimeout(tryOpen, 1500) }
+      else netError(e);
+    });
+    peer.on('connection', c => {
+      if (conn && conn.open) { c.on('open', () => { c.send({ t: 'busy' }); setTimeout(() => c.close(), 800) }); return }
+      wireConn(c);
+    });
+    peer.on('call', c => { if (mediaCall && mediaCall.open && vR.srcObject) { c.close(); return } c.answer(myStream); wireCall(c) });
+    peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect() });
+  };
+  tryOpen();
+}
+async function joinBooth() {
+  if (!await startCamera()) return;
+  role = 'guest'; enterBooth(); setStatus('Knocking on the booth…');
+  peer = new Peer({ config: ICE, debug: 1 });
+  peer.on('open', knock);
+  peer.on('error', e => {
+    if (e.type === 'peer-unavailable') { setStatus("Their booth isn't open right now. Ask them to open it, then knock again."); $('#rejoin').hidden = false }
+    else netError(e);
+  });
+  peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect() });
+}
+function knock() {
+  if (!peer || !peer.open) return;
+  $('#rejoin').hidden = true; setStatus('Knocking on the booth…');
+  const id = PREFIX + ROOM; wireConn(peer.connect(id, { reliable: true })); wireCall(peer.call(id, myStream));
+}
+function wireConn(c) {
+  conn = c;
+  c.on('open', () => {
+    send({ t: 'hello', name: me.name, tz: me.tz }); send({ t: 'ping', at: performance.now() });
+    if (role === 'host') send({ t: 'set', s: { ...S } });
+  });
+  c.on('data', onMsg);
+  c.on('close', () => { if (conn === c) left() });
+  c.on('error', e => console.warn(e));
+  setTimeout(() => { if (conn === c && !c.open) { setStatus("Couldn't connect. One of your networks may be blocking direct video (see the README about TURN)."); if (role === 'guest') $('#rejoin').hidden = false } }, 25000);
+}
+function wireCall(c) {
+  if (!c) return; mediaCall = c;
+  c.on('stream', s => {
+    if (vR.srcObject === s) return; vR.srcObject = s;
+    vR.play().then(() => { $('#hearBtn').hidden = true }).catch(() => { $('#hearBtn').hidden = false });
+    curtain('open');
+  });
+  c.on('error', e => console.warn(e));
+}
+function left() {
+  conn = null; partner = null; vR.srcObject = null; if (SEG.R) { SEG.R.has = false; SEG.R.inv = null }
+  curtain('peek'); syncUI();
+  if (role === 'host') setStatus('They stepped out. Your booth stays open, and the same link still works.');
+  else { setStatus('The connection to the booth closed.'); $('#rejoin').hidden = false }
+}
+function onMsg(m) {
+  if (!m || typeof m !== 'object') return;
+  switch (m.t) {
+    case 'hello':
+      partner = { name: String(m.name || '').slice(0, 24), tz: String(m.tz || '').slice(0, 64) };
+      setStatus(`${partner.name || 'Your person'} is in the booth with you.`); curtain('open'); sfx.ding(); syncUI(); break;
+    case 'ping': send({ t: 'pong', at: m.at }); break;
+    case 'pong': rtt = Math.min(1500, Math.max(0, performance.now() - m.at)); break;
+    case 'set':
+      for (const k in (m.s || {})) {
+        const v = m.s[k]; if (typeof v !== 'string') continue;
+        if (ALLOWED[k] ? ALLOWED[k].includes(v) : k === 'caption') S[k] = v.slice(0, 40);
+      }
+      if (S.mode === 'together' && myStream) ensureSeg(); syncUI(); break;
+    case 'start': if (!shooting && m.s) startFrom(m.s, 0); break;
+    case 'shot': receiveShot(m); break;
+    case 'busy': setStatus('This booth already has two people in it.'); break;
+  }
+}
+
+// ---------- settings UI ----------
+function syncUI() {
+  document.querySelectorAll('[data-k]').forEach(b => b.setAttribute('aria-pressed', S[b.dataset.k] === b.dataset.v));
+  $('#bdRow').classList.toggle('off', S.mode !== 'together');
+  $('#modeHint').textContent = S.mode === 'together' ? 'Together cuts you both out and sits you on one bench.' : 'Side by side splits the frame down the middle, like two booths pushed together.';
+  const cap = $('#caption'); if (document.activeElement !== cap) cap.value = S.caption; cap.placeholder = defaultCaption();
+  screen.style.filter = FILM_CSS[S.film];
+}
+document.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.k, v = b.dataset.v; S[k] = v; syncUI(); send({ t: 'set', s: { [k]: v } });
+  if (k === 'mode' && v === 'together' && myStream) ensureSeg();
+}));
+let capT; $('#caption').addEventListener('input', e => { S.caption = e.target.value.slice(0, 40); clearTimeout(capT); capT = setTimeout(() => send({ t: 'set', s: { caption: S.caption } }), 250) });
+
+// ---------- the shoot ----------
+const ov = $('#overlay');
+function say(text, small) { ov.textContent = text; ov.className = 'overlay' + (small ? ' small' : ''); void ov.offsetWidth; if (text) ov.classList.add('pop') }
+function dots(n) { document.querySelectorAll('#dots span').forEach((d, i) => d.classList.toggle('on', i < n)) }
+function flash() { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go') }
+function grab(video, maxW) { const [w, h] = dims(video), sc = Math.min(1, maxW / w), c = mk(Math.round(w * sc), Math.round(h * sc)); c.getContext('2d').drawImage(video, 0, 0, c.width, c.height); return c }
+function copyMask(h) { if (!h || !h.has) return null; const c = mk(h.mask.width, h.mask.height); c.getContext('2d').drawImage(h.mask, 0, 0); return c }
+function loadImg(src) { return new Promise((res, rej) => { if (typeof src !== 'string' || !/^data:image\/(jpeg|png);base64,/.test(src)) return rej(new Error('bad image')); const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src }) }
+
+function startShoot() {
+  if (shooting || !myStream) return; sfx.init();
+  const s = { ...S }; send({ t: 'start', s }); startFrom(s, rtt / 2);
+}
+async function startFrom(s, delay) {
+  shooting = true; $('#ctlSet').disabled = true;
+  const take = current = { s, mine: [], theirs: [], fallback: [], got: 0, done: null, at: new Date(), withPartner: !!(conn && conn.open) };
+  await sleep(delay);
+  setStatus('Look at the camera!'); say('Get ready', true); await sleep(1500);
+  for (let i = 0; i < 4; i++) {
+    dots(i);
+    for (let n = 3; n >= 1; n--) { say(String(n)); sfx.beep(n); await sleep(850) }
+    say(''); flash(); sfx.shutter(); capture(take, i); dots(i + 1);
+    frozen = true; await sleep(1400); frozen = false;
+  }
+  say('Developing…', true); setStatus('Developing your strip…');
+  if (take.withPartner && take.got < 4) await new Promise(r => { take.done = r; setTimeout(r, 8000) });
+  try {
+    const blob = await buildStrip(take); await deliver(blob, take);
+    setStatus(partner ? 'Strip printed for both of you. Go again whenever you like.' : 'Strip printed. Go again whenever you like.');
+  } catch (e) { console.warn(e); setStatus('Something went wrong printing that strip. Try again?') }
+  say(''); dots(0); shooting = false; $('#ctlSet').disabled = false;
+}
+function capture(t, i) {
+  const useMask = t.s.mode === 'together' && SEG.state === 'ready';
+  const mine = vL.videoWidth ? { src: grab(vL, 1280), mask: useMask ? copyMask(SEG.L) : null } : null;
+  t.mine[i] = mine;
+  if (vR.srcObject && vR.videoWidth) t.fallback[i] = { src: grab(vR, 1280), mask: useMask ? copyMask(SEG.R) : null };
+  if (mine && t.withPartner) send({ t: 'shot', i, img: grab(mine.src, 960).toDataURL('image/jpeg', .88), mask: mine.mask ? mine.mask.toDataURL('image/png') : null });
+  const [A, B] = order(mine, t.fallback[i] || null);
+  compose(sctx, screen.width, screen.height, A, B, t.s, false);
+}
+async function receiveShot(m) {
+  const t = current, i = m.i;
+  if (!t || !Number.isInteger(i) || i < 0 || i > 3 || t.theirs[i]) return;
+  try {
+    const src = await loadImg(m.img), mask = m.mask ? await loadImg(m.mask) : null;
+    t.theirs[i] = { src, mask }; t.got++; if (t.got >= 4 && t.done) t.done();
+  } catch (e) { console.warn(e) }
+}
+function fit(g, text, font, size, max) { let s = size; do { g.font = font.replace('#', s) } while (g.measureText(text).width > max && (s -= 2) > 10); }
+async function buildStrip(t) {
+  await Promise.all(['600 100px Caveat', '600 40px "DM Sans"', '400 40px "DM Sans"'].map(f => document.fonts.load(f).catch(() => {})));
+  const s = t.s, K = 2, W = 600 * K, H = 1800 * K, pad = 36 * K, pw = W - 2 * pad, ph = 372 * K, gap = 20 * K;
+  const c = mk(W, H), g = c.getContext('2d'), [bg, ink] = PAPER[s.paper] || PAPER.white;
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const shot = mk(pw, ph), sg = shot.getContext('2d', { willReadFrequently: true });
+  for (let i = 0; i < 4; i++) {
+    const [A, B] = order(t.mine[i] || null, t.theirs[i] || t.fallback[i] || null);
+    sg.clearRect(0, 0, pw, ph); compose(sg, pw, ph, A, B, s, true); develop(sg, pw, ph, s.film, i + 1);
+    g.drawImage(shot, pad, pad + i * (ph + gap));
+  }
+  const y0 = pad + 4 * ph + 3 * gap, cx = W / 2; g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const cap = s.caption.trim() || defaultCaption();
+  fit(g, cap, '600 #px Caveat, cursive', 70 * K, pw); g.fillText(cap, cx, y0 + 88 * K);
+  const hz = hostTz() || undefined, gz = guestTz() || undefined;
+  g.font = `600 ${21 * K}px "DM Sans", sans-serif`;
+  g.fillText(t.at.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: hz }), cx, y0 + 136 * K);
+  const place = (z) => `${(z || '').split('/').pop().replace(/_/g, ' ')} ${t.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: z }).toLowerCase()}`;
+  const line = partner && gz && hz && gz !== hz ? `${place(hz)}  ·  ${place(gz)}` : (hz ? place(hz) : '');
+  fit(g, line, '400 #px "DM Sans", sans-serif', 19 * K, pw); g.globalAlpha = .75; g.fillText(line, cx, y0 + 172 * K); g.globalAlpha = 1;
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+}
+
+// ---------- output ----------
+const stamp = d => { const p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}` };
+function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000) }
+async function sheet(blob) {
+  const img = await createImageBitmap(blob), c = mk(2400, 3600), g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 2400, 3600); g.drawImage(img, 0, 0, 1200, 3600); g.drawImage(img, 1200, 0, 1200, 3600);
+  g.strokeStyle = 'rgba(0,0,0,.15)'; g.setLineDash([16, 16]); g.lineWidth = 2; g.beginPath(); g.moveTo(1200, 0); g.lineTo(1200, 3600); g.stroke();
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', .95));
+}
+async function deliver(blob, t) {
+  lastBlob = { blob, at: t.at };
+  const img = $('#stripImg'); if (img.src) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(blob); img.hidden = false; $('#trayEmpty').hidden = true; $('#trayAct').hidden = false;
+  const tray = $('#tray'); tray.classList.remove('printing'); void tray.offsetWidth; tray.classList.add('printing'); sfx.whir(4.5);
+  $('#shStrip').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([blob], 'strip.png', { type: 'image/png' })] }));
+  try { await db.put({ id: String(Date.now()), at: t.at.getTime(), blob }); renderGallery() } catch (e) { console.warn(e) }
+}
+$('#dlStrip').onclick = () => lastBlob && download(lastBlob.blob, `booth-for-two-${stamp(lastBlob.at)}.png`);
+$('#dlSheet').onclick = async () => lastBlob && download(await sheet(lastBlob.blob), `booth-for-two-4x6-${stamp(lastBlob.at)}.jpg`);
+$('#shStrip').onclick = () => lastBlob && navigator.share({ files: [new File([lastBlob.blob], `booth-for-two-${stamp(lastBlob.at)}.png`, { type: 'image/png' })], title: 'Booth for Two' }).catch(() => {});
+
+// ---------- saved strips ----------
+const db = (() => {
+  let p; const open = () => p || (p = new Promise((res, rej) => { const r = indexedDB.open('boothfortwo', 1); r.onupgradeneeded = () => r.result.createObjectStore('strips', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) }));
+  const tx = async (mode, fn) => { const d = await open(); return new Promise((res, rej) => { const t = d.transaction('strips', mode), q = fn(t.objectStore('strips')); t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error) }) };
+  return { put: v => tx('readwrite', s => s.put(v)), all: () => tx('readonly', s => s.getAll()), del: id => tx('readwrite', s => s.delete(id)) };
+})();
+let galUrls = [], viewing = null;
+async function renderGallery() {
+  const gal = $('#gallery'); let list = [];
+  try { list = (await db.all()).sort((a, b) => b.at - a.at) } catch {}
+  galUrls.forEach(u => URL.revokeObjectURL(u)); galUrls = []; gal.textContent = '';
+  if (!list.length) { const p = document.createElement('p'); p.textContent = 'No strips yet. Your first one will land here.'; p.style.color = '#c9a5b2'; gal.append(p); return }
+  list.forEach((it, i) => {
+    const b = document.createElement('button'), im = document.createElement('img'), cap = document.createElement('div'), u = URL.createObjectURL(it.blob);
+    galUrls.push(u); im.src = u; im.alt = 'Photo strip'; im.loading = 'lazy';
+    cap.textContent = new Date(it.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    b.style.setProperty('--r', `${[-3, 2, -1.5, 3, -2.5, 1][i % 6]}deg`); b.append(im, cap); b.type = 'button';
+    b.onclick = () => { viewing = it; $('#vImg').src = u; $('#viewer').showModal() };
+    gal.append(b);
+  });
+}
+$('#vClose').onclick = () => $('#viewer').close();
+$('#vDl').onclick = () => viewing && download(viewing.blob, `booth-for-two-${stamp(new Date(viewing.at))}.png`);
+$('#vSheet').onclick = async () => viewing && download(await sheet(viewing.blob), `booth-for-two-4x6-${stamp(new Date(viewing.at))}.jpg`);
+$('#vDel').onclick = async () => {
+  const b = $('#vDel'); if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Tap again to delete'; return }
+  b.dataset.sure = ''; b.textContent = 'Delete'; if (viewing) await db.del(viewing.id).catch(() => {}); $('#viewer').close(); renderGallery();
+};
+$('#viewer').addEventListener('close', () => { const b = $('#vDel'); b.dataset.sure = ''; b.textContent = 'Delete' });
+
+// ---------- wiring ----------
+$('#name').value = me.name;
+if (ROOM) { $('#hostLobby').hidden = true; $('#guestLobby').hidden = false; $('#enterBtn').textContent = 'Step inside'; $('#otherWay').hidden = false }
+if (!window.isSecureContext || !navigator.mediaDevices) { $('#insecure').hidden = false }
+$('#lobbyForm').addEventListener('submit', e => {
+  e.preventDefault(); sfx.init();
+  me.name = $('#name').value.trim().slice(0, 24); ls.set('bft-name', me.name);
+  if (!me.name) { $('#name').focus(); setStatus('Pop your name in first, so it can go on the strip.'); return }
+  ROOM ? joinBooth() : openBooth();
+});
+$('#take').onclick = startShoot;
+$('#rejoin').onclick = knock;
+$('#hearBtn').onclick = () => vR.play().then(() => { $('#hearBtn').hidden = true }).catch(() => {});
+$('#copyLink').onclick = async () => { try { await navigator.clipboard.writeText($('#link').value); $('#copyLink').textContent = 'Copied' } catch { $('#link').select() } setTimeout(() => $('#copyLink').textContent = 'Copy', 1800) };
+$('#shareLink').onclick = () => navigator.share({ title: 'Come into my photo booth', url: $('#link').value }).catch(() => {});
+$('#micBtn').onclick = () => { const tr = myStream?.getAudioTracks() || []; const on = !tr[0]?.enabled; tr.forEach(x => x.enabled = on); $('#micBtn').textContent = on ? 'Mic on' : 'Mic off' };
+const sndLabel = () => { $('#sndBtn').textContent = sfx.on ? 'Sounds on' : 'Sounds off' };
+$('#sndBtn').onclick = () => { sfx.on = !sfx.on; ls.set('bft-sound', sfx.on ? '1' : '0'); sfx.init(); sndLabel() };
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !$('#controls').hidden && !/INPUT|BUTTON|TEXTAREA/.test(document.activeElement?.tagName || '')) { e.preventDefault(); startShoot() } });
+sndLabel(); syncUI(); renderGallery(); loop();
+</script>
+</body>
+</html>
